@@ -8,7 +8,7 @@ From Sparse Coding to Fixation: A Lightweight Vision Front-End for Inspection No
 
 | 文件 | 说明 |
 | --- | --- |
-| `report/类脑计算期末报告.docx` | 正文终稿（12 页，含 4 图 4 表，附核心代码） |
+| `report/类脑计算期末报告.docx` | 正文终稿（15 页，含 4 图 4 表，附两段核心代码与测试输出） |
 | `report/类脑计算期末报告.pdf` | 打印预览版 |
 | `report/report.md` | 报告源文件（Markdown），由 `report/postprocess.py` 排版成 docx |
 

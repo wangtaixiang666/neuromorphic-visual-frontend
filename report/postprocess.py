@@ -204,11 +204,11 @@ STYLE = {
                       before=10, after=5, line=1.25, keep_next=True,
                       color=RGBColor(0, 0, 0)),
     "Body Text": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                      line=1.45, indent_chars=2),
+                      line=1.40, indent_chars=2),
     "First Paragraph": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                            line=1.45, indent_chars=2),
+                            line=1.40, indent_chars=2),
     "Normal": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                   line=1.45, indent_chars=2),
+                   line=1.40, indent_chars=2),
     "图注": dict(cn=SONG, size=10.5, align=WD_ALIGN_PARAGRAPH.CENTER, before=3, after=8,
               line=1.2, indent_chars=0),
     "表注": dict(cn=SONG, size=10.5, align=WD_ALIGN_PARAGRAPH.CENTER, before=6, after=3,
@@ -223,11 +223,11 @@ for p in doc.paragraphs:
     if cfg:
         fmt_para(p, **cfg)
     elif name.startswith("Source"):
-        fmt_para(p, cn=MONO, size=8.5, align=WD_ALIGN_PARAGRAPH.LEFT, after=0,
+        fmt_para(p, cn=MONO, size=8, align=WD_ALIGN_PARAGRAPH.LEFT, after=0,
                  line=1.0, indent_chars=0)
-        p.paragraph_format.line_spacing = Pt(10.5)
+        p.paragraph_format.line_spacing = Pt(9.6)
         for r in p.runs:
-            set_run_font(r, MONO, 8.5, ascii_font=MONO)
+            set_run_font(r, MONO, 8, ascii_font=MONO)
 
 # 参考文献条目：小一号字、行距略紧，与正文区分
 in_ref = False
