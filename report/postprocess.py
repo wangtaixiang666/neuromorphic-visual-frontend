@@ -1,5 +1,7 @@
 # 对 pandoc 生成的 docx 做版式处理：字体、行距、缩进、表格、页眉页脚
+import re
 import docx
+import docx.text.paragraph
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -167,6 +169,11 @@ def style_footnotes(doc, cn=SONG, size=9):
 
 doc = docx.Document(SRC)
 
+# 删掉 pandoc 由图片 alt 生成的重复编号行，图注由正文的 custom-style 提供
+for _p in list(doc.paragraphs):
+    if _p.style.name == "Image Caption" and re.match(r"^图\s*\d+$", _p.text.strip()):
+        _p._element.getparent().remove(_p._element)
+
 # 页面设置
 for sec in doc.sections:
     sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
@@ -197,11 +204,11 @@ STYLE = {
                       before=10, after=5, line=1.25, keep_next=True,
                       color=RGBColor(0, 0, 0)),
     "Body Text": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                      line=1.5, indent_chars=2),
+                      line=1.45, indent_chars=2),
     "First Paragraph": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                            line=1.5, indent_chars=2),
+                            line=1.45, indent_chars=2),
     "Normal": dict(cn=SONG, size=12, align=WD_ALIGN_PARAGRAPH.JUSTIFY, after=1,
-                   line=1.5, indent_chars=2),
+                   line=1.45, indent_chars=2),
     "图注": dict(cn=SONG, size=10.5, align=WD_ALIGN_PARAGRAPH.CENTER, before=3, after=8,
               line=1.2, indent_chars=0),
     "表注": dict(cn=SONG, size=10.5, align=WD_ALIGN_PARAGRAPH.CENTER, before=6, after=3,
@@ -216,8 +223,11 @@ for p in doc.paragraphs:
     if cfg:
         fmt_para(p, **cfg)
     elif name.startswith("Source"):
-        fmt_para(p, cn=MONO, size=9, align=WD_ALIGN_PARAGRAPH.LEFT, after=0,
+        fmt_para(p, cn=MONO, size=8.5, align=WD_ALIGN_PARAGRAPH.LEFT, after=0,
                  line=1.0, indent_chars=0)
+        p.paragraph_format.line_spacing = Pt(10.5)
+        for r in p.runs:
+            set_run_font(r, MONO, 8.5, ascii_font=MONO)
 
 # 参考文献条目：小一号字、行距略紧，与正文区分
 in_ref = False
@@ -250,6 +260,14 @@ for ti, t in enumerate(doc.tables):
                     set_run_font(r, HEI if ri == 0 else SONG, 10, bold=(ri == 0))
             if ri == 0:
                 shade(cell, "EFEFEF")
+
+# 表格后留一点空隙，避免正文紧贴表格下边框
+_body = doc.element.body
+for _el in list(_body.iterchildren()):
+    if _el.tag == qn("w:tbl"):
+        _nx = _el.getnext()
+        if _nx is not None and _nx.tag == qn("w:p"):
+            docx.text.paragraph.Paragraph(_nx, doc).paragraph_format.space_before = Pt(7)
 
 # 图片：限制宽度不超版心；图片与图注保持同页
 max_w = Cm(14.9)

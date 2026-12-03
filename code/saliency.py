@@ -107,6 +107,32 @@ def saliency(rgb, gray, atoms, ang, sm_kernel, variant="full", use_sm=None, retu
     return sal
 
 
+def coarse_to_fine(rgb, gray, atoms, ang, kern, frac=0.09, strategy="feedback", rng=None):
+    # 半分辨率图占四分之一像素，峰顶决定精算窗口落点，窗内按全分辨率重算后取最大融合
+    ds = 2
+    sal_c = saliency(rgb[::ds, ::ds], gray[::ds, ::ds], atoms, ang, kern, variant="full")
+    sal_c = resize_same(sal_c, gray.shape)
+    sal_c = sal_c / (sal_c.max() + 1e-9)
+    h, w = gray.shape
+    win = max(24, int(round(np.sqrt(frac * h * w))))
+    if strategy == "center":
+        cy, cx = h / 2.0, w / 2.0
+    elif strategy == "random":
+        rng = rng or np.random.default_rng(0)
+        cy, cx = rng.uniform(win / 2.0, h - win / 2.0), rng.uniform(win / 2.0, w - win / 2.0)
+    else:
+        cy, cx = np.unravel_index(np.argmax(sal_c), sal_c.shape)
+    r0 = int(np.clip(round(cy - win / 2.0), 0, h - win))
+    c0 = int(np.clip(round(cx - win / 2.0), 0, w - win))
+    sub = saliency(rgb[r0:r0 + win, c0:c0 + win], gray[r0:r0 + win, c0:c0 + win],
+                   atoms, ang, kern, variant="full")
+    sub = sub / (sub.max() + 1e-9)
+    sal = sal_c.copy()
+    sal[r0:r0 + win, c0:c0 + win] = np.maximum(sal_c[r0:r0 + win, c0:c0 + win], sub)
+    cost = 1.0 / (ds * ds) + frac
+    return sal, (r0, c0, win), cost
+
+
 def scanpath(sal, n=5, sigma=None):
     # 胜者全取 + 返回抑制：模拟注意焦点的转移
     sigma = sigma or max(sal.shape) / 12.0
